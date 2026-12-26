@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import * as E from './dist/engine.mjs';
+let c=E.newCPU();for(let i=0;i<5;i++)E.cpuStep(c);assert.equal(c.mem[4096],60);assert.equal(c.regs[0],60);assert(c.halted);
+c=E.newCPU('call');for(let i=0;i<6;i++)E.cpuStep(c);assert.equal(c.regs[0],16);assert.equal(c.regs[30],0x4008);assert(c.halted);
+const v=E.newVM();assert.equal(E.vmAccess(v,0x1234,'R').pa,0x5234);assert.equal(v.misses,1);assert(E.vmAccess(v,0x1234,'R').hit);assert.equal(v.hits,1);assert.equal(E.vmAccess(v,0x2345,'W').permitted,false);assert.equal(E.vmAccess(v,0x9345,'R').permitted,false);v.process='B';assert.equal(E.vmAccess(v,0x1234,'R').pa,0xb234);assert(E.vmSet(v,1,6,'R'));assert(!E.vmAccess(v,0x1234,'R').hit);assert.equal(v.result.pa,0x6234);assert.equal(E.vmAccess(v,0x1234,'W').permitted,false);assert.equal(E.vmAccess(v,-1,'R'),null);
+const s=E.newStack();E.callFrame(s,'main',32);assert.equal(E.stackPointer(s),0x7fe0);E.callFrame(s,'foo',32);assert.equal(E.stackPointer(s),0x7fc0);E.returnFrame(s);assert.equal(E.stackPointer(s),0x7fe0);let a=E.allocate(s,64);let b=E.allocate(s,32);assert.equal(a.start,0);assert.equal(b.start,64);E.freeBlock(s,a.id);assert.equal(E.allocate(s,48).start,0);assert.equal(E.allocate(s,256),null);assert.equal(E.heapSegments(s).reduce((sum,b)=>sum+b.size,0),256);
+assert(E.securityResult({bounds:true,length:12,nx:true,pac:true,modified:true}).blocked);assert.equal(E.securityResult({bounds:false,length:12,nx:true,pac:false,modified:true}).written,12);
+console.log('PASS: ARM64 examples, MMU/TLB, access rights, stack, heap allocation, and abstract security controls');

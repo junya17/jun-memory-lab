@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111619">
+<meta name="description" content="CPU・仮想メモリ・OSセキュリティを操作して学習する研究環境">
+<title>jun-memory-lab — Memory & OS Security</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="#" data-nav="cpu"><span class="brandicon"><i></i><i></i><i></i><i></i></span><span>jun-memory-lab<small>MEMORY & OS SECURITY</small></span></a>
+  <div class="nav-caption">実験モジュール</div>
+  <nav id="nav">
+    <button class="nav active" data-nav="cpu"><span class="navicon">▦</span><span>CPU / ARM64<small>命令とレジスタ</small></span></button>
+    <button class="nav" data-nav="vm"><span class="navicon">▤</span><span>仮想メモリ<small>MMU・ページテーブル・TLB</small></span></button>
+    <button class="nav" data-nav="stack"><span class="navicon">▥</span><span>スタックとヒープ<small>関数とメモリ管理</small></span></button>
+    <button class="nav" data-nav="security"><span class="navicon">◇</span><span>メモリ保護<small>権限・NX・ASLR・PAC</small></span></button>
+    <button class="nav" data-nav="mac"><span class="navicon">▣</span><span>macOS 実機解析<small>ページ・圧縮・スワップ</small></span></button>
+    <button class="nav" data-nav="quiz"><span class="navicon">✓</span><span>理解度チェック<small>学んだことを復習</small></span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="progress-label"><span>実験進捗</span><span id="progressText">0 / 4</span></div><div class="progress-track"><div id="progressFill"></div></div><p>シミュレーションと<br>Macでの読み取り専用計測。</p></div>
+</aside>
+<main>
+<header class="topbar"><div class="breadcrumb"><span>研究室</span><span>/</span><strong id="crumb">CPU / ARM64</strong></div><span class="mode"><span></span> <b id="mode-text">SIMULATION MODE</b></span></header>
+<div id="content"></div>
+<footer>jun-memory-lab <span>v0.2 · Simulation &amp; analysis</span></footer>
+</main>
+</div>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
