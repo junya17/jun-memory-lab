@@ -4,7 +4,7 @@
 
 An educational systems-security project that combines interactive simulations with analysis of real macOS memory statistics. Built with vanilla JavaScript and no frontend dependencies.
 
-## Current version: v0.4 (review candidate)
+## Current version: v0.4.1 (review candidate)
 
 | Module | What you can investigate |
 | --- | --- |
@@ -14,6 +14,7 @@ An educational systems-security project that combines interactive simulations wi
 | Memory protection | Conceptual models of bounds checking, NX, ASLR and PAC |
 | macOS analysis | Inspect physical page categories, page size, compressed memory, swap, and cumulative VM counters |
 | Process memory | Inspect PID, PPID, RSS and VSZ, search/sort processes, chart multiple snapshots and export/import history |
+| Glossary | 31 searchable Japanese terms, English names, examples, caveats and selected diagrams |
 | Live monitor | Opt-in 5-second local sampling, SQLite history, RSS charts and in-app growth signals |
 | vmmap regions | Aggregate mapped virtual ranges by region type and current/maximum protections |
 | Snapshot comparison | Compare two measurements, including byte changes and event rates when timestamps and boot metadata are compatible |
@@ -87,6 +88,7 @@ node tests.mjs
 node mac-tests.mjs
 node process-tests.mjs
 node live-tests.mjs
+node glossary-tests.mjs
 python3 -m unittest -v monitor_tests.py
 sh -n dist/collect-processes.sh
 sh -n dist/collect-memory.sh
@@ -159,3 +161,9 @@ Python 3.9以上で、プロジェクトのフォルダから `python3 monitor.p
 履歴はMac内の `~/.jun-memory-lab/history.sqlite3` に自動保存し、最新120件または計測テキスト7.5MBまで保持します（SQLiteの実際のファイル容量ではありません）。履歴は停止中に消去できますが、完全消去を保証する機能ではありません。外部送信・管理者権限・コマンド引数収集は行いません。通知はアプリ内表示のみです。12秒超の計測間隔、起動の違い、プロセス欠測をまたいだ増加判定は行いません。
 
 HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。実機での自動収集とvmmapは未検証です。従来の手動取り込みと静的サイトは引き続き利用できます。
+
+### v0.4.1 用語集 / Glossary
+
+Select **用語集** in the sidebar or from process/live analysis. Search 31 Japanese/English terms, filter by category and follow related terms. Selected diagrams use illustrative values only. No actual telemetry is required. Search, term links and existing checks are tested; interactive browser verification is still pending.
+
+左メニューまたはプロセス別解析・リアルタイム監視から「用語集」を開くと、31用語の意味・英語表記・具体例・観察ポイント・関連用語を確認できます。一部の用語は図解付き。図の数値は説明用です。検索と関連用語データのテストは実施済み、ブラウザ実機動作は未検証です。

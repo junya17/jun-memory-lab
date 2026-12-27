@@ -1,0 +1,39 @@
+// Japanese explanations for values and concepts actually used in the lab.
+export const categories=['監視・プロセス','macOSメモリ','仮想メモリ','CPU・実行','セキュリティ'];
+export const terms=[
+ {id:'pid',category:categories[0],term:'PID',en:'Process ID',meaning:'実行中のプロセスをOSが識別する番号。',example:'ChromeのPID 1234を選ぶと、そのプロセスの時系列を追える。',observe:'同じアプリ名でもPIDが異なれば別のプロセス。終了後に番号は再利用されるため、開始時刻も照合する。',related:['ppid','process','rss']},
+ {id:'ppid',category:categories[0],term:'PPID',en:'Parent Process ID',meaning:'そのプロセスの親プロセスのID。',example:'親のブラウザが子の処理プロセスを起動する。',observe:'親子関係の参考になるが、親の終了等で変わる場合もある。信頼性を保証する情報ではない。',related:['pid','process']},
+ {id:'process',category:categories[0],term:'プロセス',en:'Process',meaning:'実行中のプログラムと、そのアドレス空間やOS管理情報をまとめた単位。',example:'Chromeはブラウザ本体、描画、GPUなどを複数のプロセスに分ける。',observe:'アプリ名とプロセス数は1対1ではない。',related:['pid','thread','virtual']},
+ {id:'thread',category:categories[0],term:'スレッド',en:'Thread',meaning:'プロセス内で実行される命令の流れ。',example:'表示用とバックグラウンド処理用のスレッド。',observe:'同じプロセスのメモリ空間を共有するが、通常はそれぞれのスタックを持つ。このアプリはスレッド別計測をしていない。',related:['process','stack']},
+ {id:'rss',category:categories[0],term:'RSS',en:'Resident Set Size',meaning:'プロセスに対応する物理メモリ上の常駐ページの容量。',example:'RSSが400 MiBなら、そのプロセスから参照される常駐ページが概ね400 MiB。',observe:'共有ページを含むため複数プロセス間で重複する。macOSの物理フットプリントとは同じではない。増減を観察するが、高い値だけで異常ではない。',related:['vsz','ram','shared','growth']},
+ {id:'vsz',category:categories[0],term:'VSZ',en:'Virtual Memory Size',meaning:'プロセスに対応付けられた仮想アドレス空間の容量。予約やマッピングも含む。',example:'VSZが10 GiB、RSSが400 MiBでも不思議ではない。',observe:'実際に使っているRAM量や、メモリリークの証拠ではない。単純にRSSと引き算して空きメモリを求めない。',related:['rss','virtual','vmmap']},
+ {id:'shared',category:categories[0],term:'共有メモリ',en:'Shared Memory',meaning:'複数のプロセスが同じ物理メモリを参照できる仕組み。',example:'同じライブラリのコードページを複数のプロセスで共有する。',observe:'RSSを単純に合計すると共有ページを重複計上する可能性がある。',related:['rss','page']},
+ {id:'growth',category:categories[0],term:'急増・継続増加',en:'Growth Signal',meaning:'RSSの時系列に設定した増加条件を当てはめた参考判定。',example:'前回100 MiBから180 MiBなら、80 MiBかつ80%増なので急増条件に該当。',observe:'急増は前回比64 MiB以上かつ25%以上、継続増加は直近4計測で毎回増え合計64 MiB以上。これは本アプリのルールで、OS標準や攻撃の判定基準ではない。',related:['rss','leak']},
+ {id:'leak',category:categories[0],term:'メモリリーク',en:'Memory Leak',meaning:'不要になったメモリが解放されず、占有が蓄積してしまう不具合。',example:'同じ処理を繰り返すたびに未解放メモリが増える。',observe:'キャッシュや正常な処理でもRSSは増える。リーク確認には再現実験や割り当ての追跡が必要。',related:['growth','heap','rss']},
+ {id:'ram',category:categories[1],term:'RAM',en:'Random Access Memory',meaning:'CPUが処理中のデータを保持する主記憶。',example:'8 GiB搭載Macの物理メモリ。',observe:'物理ページ、圧縮メモリなどはRAM上に存在する。仮想メモリやスワップ容量を単純に足さない。',related:['page','compression','swap']},
+ {id:'compression',category:categories[1],term:'圧縮メモリ',en:'Compressed Memory',meaning:'使用頻度が下がったメモリの内容を圧縮し、RAM内により少ない容量で保持する仕組み。',example:'論理容量4 GiB分を物理領域2 GiBで保持すると圧縮比は2倍。',observe:'圧縮前の論理容量を物理RAM使用量に足さない。圧縮自体は正常な機能。',related:['ram','swap','pressure']},
+ {id:'swap',category:categories[1],term:'スワップ',en:'Swap',meaning:'RAM上のページの内容をストレージへ退避する仕組み。',example:'メモリ需要が増えたとき、一部の内容をSSDに移す。',observe:'使用量があるだけで異常ではない。メモリ圧力や処理速度、経時変化と合わせて見る。',related:['ram','pressure','compression']},
+ {id:'pressure',category:categories[1],term:'メモリ圧力',en:'Memory Pressure',meaning:'現在のメモリ需要をシステムがどの程度効率よく処理できているかを見る指標。',example:'空きRAMが少なくてもキャッシュの回収が容易なら、必ずしも圧力が高いとは限らない。',observe:'本アプリのmemory_pressure -Q報告値はアクティビティモニタの色付きグラフや単純な空きRAM率と同じではない。',related:['swap','compression','ram']},
+ {id:'units',category:categories[1],term:'KiB・MiB・GiB',en:'Binary units',meaning:'2の累乗に基づく容量単位。1 KiB = 1024 B、1 MiB = 1024 KiB、1 GiB = 1024 MiB。',example:'65,536 KiB ÷ 1024 = 64 MiB。',observe:'macOSのpsのRSS/VSZはKiBで取り込み、画面ではMiBに換算する。',related:['rss','vsz','page']},
+ {id:'virtual',category:categories[2],term:'仮想メモリ',en:'Virtual Memory',meaning:'プロセスが独立したアドレス空間を使えるようにする仕組み。',example:'異なる2つのプロセスが同じ仮想アドレスを使っても、物理メモリ上では別の場所を参照できる。',observe:'仮想アドレス空間は物理RAMの容量とは別。アクセス権にも関わる。',related:['mmu','table','page','vsz']},
+ {id:'page',category:categories[2],term:'ページ',en:'Page',meaning:'仮想メモリのマッピングや管理を行う固定サイズの単位。',example:'16 KiBページが64個なら1 MiB。ページサイズは環境によって異なる。',observe:'ページ数から容量を計算するときは実際に報告されたページサイズを使う。',related:['table','frame','units']},
+ {id:'frame',category:categories[2],term:'物理フレーム',en:'Physical Page Frame',meaning:'ページを対応付けるための物理メモリ上の管理単位。',example:'仮想ページ1を物理フレーム5に対応させる。',observe:'同じフレームを複数の仮想ページが共有することもある。',related:['page','table','shared']},
+ {id:'mmu',category:categories[2],term:'MMU',en:'Memory Management Unit',meaning:'仮想アドレスを物理アドレスに変換し、アクセス権などを確認するハードウェア機構。',example:'CPUが仮想アドレスからデータを読み込むとき、MMUが変換情報を利用する。',observe:'ページテーブルは変換情報、MMUはその情報を使う機構。',related:['table','tlb','virtual']},
+ {id:'table',category:categories[2],term:'ページテーブル',en:'Page Table',meaning:'仮想ページと物理フレームの対応、アクセス権などを記録したOS管理のデータ構造。',example:'仮想ページ3 → フレーム7、読み取り専用。',observe:'アドレス変換の実行主体ではない。ページテーブルをMMUが参照する。',related:['mmu','tlb','frame','permissions']},
+ {id:'tlb',category:categories[2],term:'TLB',en:'Translation Lookaside Buffer',meaning:'最近使用したアドレス変換情報を保持する高速キャッシュ。',example:'同じページに再アクセスすると変換情報がキャッシュにある場合がある。',observe:'TLBヒットは変換情報が見つかった状態。ミスは変換情報を別途取得する必要がある状態で、ページフォールトとは別。',related:['mmu','table','fault']},
+ {id:'fault',category:categories[2],term:'ページフォールト',en:'Page Fault',meaning:'メモリアクセスに対し、ページが未マップ・未常駐、または権限に合わないなどの理由で発生する例外。',example:'初めて触れたページをOSが割り当てる場合など。',observe:'回復可能なフォールトも多く、回数だけでエラーや攻撃とは言えない。',related:['page','tlb','permissions']},
+ {id:'register',category:categories[3],term:'レジスタ',en:'Register',meaning:'CPU内部にある高速で小容量の記憶領域。',example:'ARM64のX0に10を入れ、ADD命令で加算。',observe:'RAMとは区別する。X0〜X30は一般目的レジスタだが、用途・呼出規約による役割もある。',related:['pc','sp']},
+ {id:'pc',category:categories[3],term:'PC',en:'Program Counter',meaning:'実行する命令の位置を示すCPUの状態。',example:'AArch64の通常の逐次実行では4バイトずつ進み、分岐で次の位置が変わる。',observe:'命令のアドレスであり、命令が参照するデータのアドレスとは別。',related:['register','stack']},
+ {id:'sp',category:categories[3],term:'SP',en:'Stack Pointer',meaning:'スタックの現在位置を示すレジスタ。',example:'関数がフレームを確保する際にSPを調整する。',observe:'ARM64の典型的なスタックは低いアドレス方向に成長する。',related:['stack','register']},
+ {id:'stack',category:categories[3],term:'スタック',en:'Stack',meaning:'関数呼び出しに伴う一時データ、退避レジスタなどを管理するメモリ。',example:'関数の実行中にローカル変数の領域を確保し、戻ると解放することがある。',observe:'すべての変数がスタックに置かれるとは限らず、コンパイラがレジスタに保持する場合もある。',related:['sp','heap','thread']},
+ {id:'heap',category:categories[3],term:'ヒープ',en:'Heap',meaning:'実行中に必要なメモリを動的に確保・解放するための領域。',example:'Cのmallocで必要な容量を確保し、freeで解放する。',observe:'解放後もアロケータが領域を保持する場合があり、RSSがすぐ下がるとは限らない。',related:['stack','leak','rss']},
+ {id:'vmmap',category:categories[4],term:'vmmap',en:'Virtual Memory Map',meaning:'macOSでプロセスの仮想メモリ領域を調べるコマンド。',example:'自分が管理するプロセスのPIDを指定して vmmap -w PID を実行する。',observe:'このアプリは読み込んだ領域種別・現在/最大権限・仮想範囲長を集計。アクセス拒否や形式差があり、実機互換性は未検証。sudoや保護機能の無効化は不要。',related:['permissions','virtual','vsz']},
+ {id:'permissions',category:categories[4],term:'r / w / x',en:'Read / Write / Execute',meaning:'メモリ領域の読み取り・書き込み・実行に関する許可。',example:'r-xは読み取り・実行可、rw-は読み取り・書き込み可。',observe:'vmmapの現在権限と最大権限は別。最大権限にxがあるだけで現在実行可能とは限らない。',related:['vmmap','nx','table']},
+ {id:'nx',category:categories[4],term:'NX',en:'No Execute',meaning:'特定のメモリページから命令を実行させない保護。',example:'データ用ページを実行不可にする。',observe:'読み書き権限とは別。NXだけで全ての攻撃を防げるわけではない。',related:['permissions','aslr']},
+ {id:'aslr',category:categories[4],term:'ASLR',en:'Address Space Layout Randomization',meaning:'コードやデータなどの配置アドレスをランダム化する防御機構。',example:'起動するたびにライブラリの配置を変える。',observe:'アドレス予測を難しくするが、安全性を単独で保証するものではない。',related:['virtual','nx','pac']},
+ {id:'pac',category:categories[4],term:'PAC',en:'Pointer Authentication Code',meaning:'対応するARMの機構で、ポインタに認証情報を付加・検証して改変の検出に役立てる。',example:'関数の戻りアドレスなどを認証する用途がある。',observe:'対応するCPU・OS・コンパイラの利用方法で効果が異なる。アプリ内の例は概念モデル。',related:['register','stack','aslr']},
+];
+export function searchTerms(query='',category='すべて'){
+ const tokens=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+ return terms.filter(t=>(category==='すべて'||t.category===category)&&tokens.every(q=>[t.term,t.en,t.meaning,t.example,t.observe].join(' ').toLocaleLowerCase().includes(q)));
+}
