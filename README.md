@@ -4,7 +4,7 @@
 
 An educational systems-security project that combines interactive simulations with analysis of real macOS memory statistics. Built with vanilla JavaScript and no frontend dependencies.
 
-## Current version: v0.4.1 (review candidate)
+## Current version: v0.4.1
 
 | Module | What you can investigate |
 | --- | --- |
@@ -45,7 +45,7 @@ The backend invokes the existing read-only collector every 5 seconds and serves 
 
 The dashboard shows growth signals for all processes in the latest sample; notifications are in-app only, not OS push notifications. Uninterrupted traces use the latest boot and interval gaps of at most 12 seconds; missing processes break the trace. No leak/compromise conclusion is made. No command arguments, raw memory or vmmap contents are collected automatically. Do not share the SQLite file.
 
-**Testing:** HTTP/API, retention, privacy guards, stop behavior, parser and growth logic are tested with synthetic fixtures; real macOS live collection and vmmap compatibility remain unverified. Local backend does not support real collection on Linux or Windows.
+**Testing:** HTTP/API, retention, privacy guards, stop behavior, parser and growth logic are tested with synthetic fixtures. A project-owner screenshot confirms local macOS live collection and one controlled sustained-RSS growth notification. See the [controlled RSS growth experiment / 実機研究レポート](docs/rss-growth-experiment.md). Real macOS vmmap compatibility, independent repetitions, restart persistence on the owner's Mac and broad hardware/OS compatibility remain unverified. Local backend does not support real collection on Linux or Windows.
 
 ### Measure memory on macOS
 
@@ -130,7 +130,7 @@ The simulation is a simplified learning model, not a complete ARM64 CPU or OS em
 
 - v0.3: Process-level snapshots, history, growth signals and vmmap aggregation (review candidate)
 - v0.4: Local automatic monitoring, bounded SQLite history and in-app growth notifications (review candidate)
-- v0.5: Controlled memory-leak experiments and validation on more hardware
+- v0.5: Repeated bounded allocation experiments, leak/normal controls and validation on more hardware (one preliminary RSS growth experiment documented in v0.4.1)
 
 ## 日本語
 
@@ -151,7 +151,7 @@ ARM64・OS・仮想メモリの動きを実験し、macOSの実測統計と結�
 
 RSSが64 MiBかつ25%以上増加した場合は急増、直近4計測が連続増加し合計64 MiB以上なら継続増加と表示します。リークや侵害の断定ではありません。PID・開始時刻・名前・起動時刻で照合しますが、別Macの識別保証はないため混ぜないでください。RSSは共有メモリを含み、VSZは物理使用量ではありません。
 
-手動解析の実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。履歴は最大120件。v0.4の自動監視は別のローカルサーバーで動作します。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。実機macOSでのv0.3収集・vmmap形式検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
+手動解析の実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。履歴は最大120件。v0.4の自動監視は別のローカルサーバーで動作します。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。v0.4の収集は実機画面で確認しましたが、v0.3の手動取り込みとvmmap形式の実機検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
 
 
 ### v0.4 リアルタイム監視（macOSのみ）
@@ -160,7 +160,7 @@ Python 3.9以上で、プロジェクトのフォルダから `python3 monitor.p
 
 履歴はMac内の `~/.jun-memory-lab/history.sqlite3` に自動保存し、最新120件または計測テキスト7.5MBまで保持します（SQLiteの実際のファイル容量ではありません）。履歴は停止中に消去できますが、完全消去を保証する機能ではありません。外部送信・管理者権限・コマンド引数収集は行いません。通知はアプリ内表示のみです。12秒超の計測間隔、起動の違い、プロセス欠測をまたいだ増加判定は行いません。
 
-HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。実機での自動収集とvmmapは未検証です。従来の手動取り込みと静的サイトは引き続き利用できます。
+HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。2026年12月27日、実機での自動収集・制御されたRSS増加の通知を開発者提供の画面で1回確認しました。[実機研究レポート](docs/rss-growth-experiment.md)。実機での再起動後の履歴復元、vmmap、複数回・他環境での検証は未実施です。従来の手動取り込みと静的サイトは引き続き利用できます。
 
 ### v0.4.1 用語集 / Glossary
 
