@@ -4,7 +4,7 @@
 
 An educational systems-security project that combines interactive simulations with analysis of real macOS memory statistics. Built with vanilla JavaScript and no frontend dependencies.
 
-## Current version: v0.3 (review candidate)
+## Current version: v0.4 (review candidate)
 
 | Module | What you can investigate |
 | --- | --- |
@@ -14,6 +14,7 @@ An educational systems-security project that combines interactive simulations wi
 | Memory protection | Conceptual models of bounds checking, NX, ASLR and PAC |
 | macOS analysis | Inspect physical page categories, page size, compressed memory, swap, and cumulative VM counters |
 | Process memory | Inspect PID, PPID, RSS and VSZ, search/sort processes, chart multiple snapshots and export/import history |
+| Live monitor | Opt-in 5-second local sampling, SQLite history, RSS charts and in-app growth signals |
 | vmmap regions | Aggregate mapped virtual ranges by region type and current/maximum protections |
 | Snapshot comparison | Compare two measurements, including byte changes and event rates when timestamps and boot metadata are compatible |
 
@@ -28,6 +29,22 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 Open http://127.0.0.1:8000/ in your browser. The interface is in Japanese.
+
+### Run the live monitor (v0.4, macOS only)
+
+Python 3.9+ is required. Stop any previous static server with Ctrl+C. From the project directory:
+
+```sh
+python3 monitor.py
+```
+
+Open http://127.0.0.1:8765/ and select **リアルタイム監視**, then **監視開始**. The server does not collect anything until Start is pressed. Click **監視停止** to pause; Ctrl+C in the terminal shuts down the server. If the port is busy, use e.g. `python3 monitor.py --port 8766` and open that port. No copy/paste or third-party packages are needed.
+
+The backend invokes the existing read-only collector every 5 seconds and serves only loopback HTTP. Start/stop and history APIs require the same-origin custom header and loopback Host; there is no CORS or external service. The SQLite file is `~/.jun-memory-lab/history.sqlite3` (private directory mode 0700 and file mode 0600). The last 120 samples or 7.5 MB of UTF-8 snapshot payloads, whichever is reached first, are retained across restart (SQLite disk allocation is not an exact byte cap). Clearing history deletes database rows, not guaranteed secure erasure. Stop collection before clearing. The monitor continues if the browser tab is closed; stop it explicitly. The static site and manual import continue to work without this server.
+
+The dashboard shows growth signals for all processes in the latest sample; notifications are in-app only, not OS push notifications. Uninterrupted traces use the latest boot and interval gaps of at most 12 seconds; missing processes break the trace. No leak/compromise conclusion is made. No command arguments, raw memory or vmmap contents are collected automatically. Do not share the SQLite file.
+
+**Testing:** HTTP/API, retention, privacy guards, stop behavior, parser and growth logic are tested with synthetic fixtures; real macOS live collection and vmmap compatibility remain unverified. Local backend does not support real collection on Linux or Windows.
 
 ### Measure memory on macOS
 
@@ -49,7 +66,7 @@ On your Mac, choose the Process Analysis tab and copy its command, or run:
 sh dist/collect-processes.sh 5 12
 ```
 
-This collects 12 snapshots at 5-second intervals. The output includes capture time, boot time, PID/PPID, RSS/VSZ in KiB, process start time and executable basename (not arguments). Paste the complete output into the app, or redirect to a private text file and import it. **Do not publish collected process data.** The browser does not execute local commands or stream measurements live. History retains up to 120 snapshots in memory; explicit text export/import saves and restores history. Sample data is synthetic; sample histories cannot be exported from the UI.
+This collects 12 snapshots at 5-second intervals. The output includes capture time, boot time, PID/PPID, RSS/VSZ in KiB, process start time and executable basename (not arguments). Paste the complete output into the app, or redirect to a private text file and import it. **Do not publish collected process data.** In manual mode the browser does not execute local commands or stream measurements live; v0.4 has a separate local monitor. History retains up to 120 snapshots in memory; explicit text export/import saves and restores history. Sample data is synthetic; sample histories cannot be exported from the UI.
 
 Only combine measurements from the same Mac. The app matches PID, start time, executable basename and boot metadata; these are useful identifiers, not a device-authentication mechanism. Missing observations break the line and trend calculation; different boots are not combined. RSS is not unique/private footprint and summing processes double-counts shared pages; VSZ is virtual address-space size, not physical RAM.
 
@@ -69,6 +86,8 @@ Node.js 20+ is recommended for running the dependency-free checks.
 node tests.mjs
 node mac-tests.mjs
 node process-tests.mjs
+node live-tests.mjs
+python3 -m unittest -v monitor_tests.py
 sh -n dist/collect-processes.sh
 sh -n dist/collect-memory.sh
 ```
@@ -91,9 +110,14 @@ dist/
   process-command.mjs   Clipboard command
   process-engine.mjs    Process and vmmap parsers, identity and growth logic
   process-ui.mjs        Process analysis dashboard
+  live-engine.mjs       Live growth and gap logic
+  live-ui.mjs           Local monitoring dashboard
 tests.mjs
 mac-tests.mjs
 process-tests.mjs
+live-tests.mjs
+monitor.py             Loopback server and SQLite collector
+monitor_tests.py
 ```
 
 ## Scope and limitations
@@ -103,7 +127,7 @@ The simulation is a simplified learning model, not a complete ARM64 CPU or OS em
 ## Roadmap
 
 - v0.3: Process-level snapshots, history, growth signals and vmmap aggregation (review candidate)
-- v0.4: Optional live local monitoring and richer measurements
+- v0.4: Local automatic monitoring, bounded SQLite history and in-app growth notifications (review candidate)
 - v0.5: Controlled memory-leak experiments and validation on more hardware
 
 ## 日本語
@@ -125,4 +149,13 @@ ARM64・OS・仮想メモリの動きを実験し、macOSの実測統計と結�
 
 RSSが64 MiBかつ25%以上増加した場合は急増、直近4計測が連続増加し合計64 MiB以上なら継続増加と表示します。リークや侵害の断定ではありません。PID・開始時刻・名前・起動時刻で照合しますが、別Macの識別保証はないため混ぜないでください。RSSは共有メモリを含み、VSZは物理使用量ではありません。
 
-実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。サーバーへ送信しません。履歴は最大120件。自動リアルタイム連携は未実装です。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。実機macOSでのv0.3収集・vmmap形式検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
+手動解析の実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。履歴は最大120件。v0.4の自動監視は別のローカルサーバーで動作します。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。実機macOSでのv0.3収集・vmmap形式検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
+
+
+### v0.4 リアルタイム監視（macOSのみ）
+
+Python 3.9以上で、プロジェクトのフォルダから `python3 monitor.py` を実行します。以前の静的サーバーが動いていれば Ctrl+C で停止してください。ブラウザで http://127.0.0.1:8765/ を開き、「リアルタイム監視」→「監視開始」を押すと5秒間隔で自動取得します。停止ボタンまたはサーバーを Ctrl+C で終了するまで、ブラウザを閉じても収集が続きます。ポートが使用中なら `python3 monitor.py --port 8766` を使用してください。
+
+履歴はMac内の `~/.jun-memory-lab/history.sqlite3` に自動保存し、最新120件または計測テキスト7.5MBまで保持します（SQLiteの実際のファイル容量ではありません）。履歴は停止中に消去できますが、完全消去を保証する機能ではありません。外部送信・管理者権限・コマンド引数収集は行いません。通知はアプリ内表示のみです。12秒超の計測間隔、起動の違い、プロセス欠測をまたいだ増加判定は行いません。
+
+HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。実機での自動収集とvmmapは未検証です。従来の手動取り込みと静的サイトは引き続き利用できます。

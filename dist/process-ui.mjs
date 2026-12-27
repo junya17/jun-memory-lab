@@ -8,7 +8,7 @@ const btn=(a,label,cls='',attrs='')=>'<button type="button" data-proc-act="'+a+'
 const panel=(t,b)=>'<section class="panel"><div class="panel-head"><h2>'+t+'</h2></div><div class="panel-body">'+b+'</div></section>';
 const stat=(l,v,n='')=>'<div class="mac-stat"><span>'+l+'</span><strong>'+v+'</strong><small>'+n+'</small></div>';
 const report=(s,isErr=false)=>{msg=s;err=isErr;};
-function chart(series){
+export function chart(series){
  const points=series.filter(p=>p.row);if(!points.length)return '<p class="hint">このプロセスの計測値はありません。</p>';
  const t0=series[0].t,t1=series.at(-1).t, max=Math.max(1,...points.map(p=>p.row.rssKiB/1024))*1.15;
  const X=t=>64+(t1===t0?0.5:(t-t0)/(t1-t0))*560,Y=v=>200-v/max*160;
