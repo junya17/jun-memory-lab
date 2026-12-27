@@ -102,3 +102,80 @@ The test does not establish leak detection accuracy, false-positive or false-neg
 設定上限192 MiBと通知上の+129.2 MiBは異なる尺度（実験の追加確保量と直近観測区間のRSS変化）なので、単純比較で検知率は求められない。今回確認できたのは、制限付きのメモリ増加を1台のMacで検知できたこと。リーク・侵害・マルウェアの検出性能や、他機種での再現性を証明したわけではない。
 
 今後は安定したメモリ消費と確保・解放を繰り返す正常系を対照に、複数回の検出率、誤通知率、検知までの時間を調べる。履歴の再起動後復元やvmmapについても別途検証する。
+
+---
+
+## Experiment 002: Manual collection and vmmap parsing / 手動収集・vmmap解析実験
+
+**Date:** 2026-12-27 (JST)  
+**Project:** jun-memory-lab v0.4.1  
+**Status:** PASS — one observed manual collection and vmmap import, limited scope
+
+### Objective and procedure
+
+Verify that the manual process collector and the vmmap region parser can accept real macOS output and display aggregated region types and access permissions.
+
+1. On the same Mac, run the existing read-only collector from the project directory. To avoid pasting the entire shell script into zsh, run the script with `sh`. Pipe results to the local clipboard if desired:
+
+   ```sh
+   sh dist/collect-processes.sh 5 12 | pbcopy
+   ```
+
+2. Paste into the manual process history input and import. Select a process you own or are authorized to inspect, and verify its current identity/PID.
+3. Run `vmmap -w PID` with the actual PID (no sudo or security configuration changes), optionally piping output to `pbcopy`. Paste into the dedicated vmmap input and click the region analysis button. Keep raw output private.
+
+The owner used the manual collection workflow and then imported vmmap output for a selected browser-rendering process, according to the conversation. The parser does not independently bind imported vmmap text to the selected process, and the PID is not independently confirmed here.
+
+### Observations
+
+| Item | Observation |
+| --- | --- |
+| Manual collection history displayed | 12 snapshots |
+| vmmap recognized region rows | 13,294 |
+| Unsupported rows reported | 0 (within the parser's detectable range) |
+| Region and permissions table | Displayed successfully |
+| Import and aggregation display | PASS (one observed run) |
+
+Examples of region labels and current / maximum protections displayed:
+
+| Region | Current | Maximum | Interpretation |
+| --- | --- | --- | --- |
+| `__TEXT` (one group) | `r-x` | `r-x` | Read/execute, not writable in the reported current permissions |
+| `__LINKEDIT` | `r--` | `r--` | Read-only in the reported permissions |
+| Stack | `rw-` | `rwx` | Currently writable and not executable; maximum differs |
+| Memory Tag 255 (some groups) | `---`, `rw-`, or `rwx` | `rwx` | Same label appears with different current permissions |
+
+These are examples of displayed groups rather than a complete inventory. Tag numbers are labels reported by vmmap; their specific allocation purpose is not established by this test. They should not be confused with ARM Memory Tagging Extension (MTE) values.
+
+### Interpretation and limitations
+
+The evidence consists of project-owner screenshots showing successful import and aggregation. It confirms that the supported parser and UI handled one real macOS output and reported access permissions. Region rows are not individual pages; aggregated virtual address-range lengths do not measure physical RAM or RSS.
+
+A report of zero unsupported rows means no unsupported rows were detected by the parser's heuristic. It is not proof of complete parsing or independent correctness of every row. No raw output was retained in the public report, and parsed region counts, address lengths, or permission values were not independently compared with the source text. The presence of `rwx` alone is not evidence of a vulnerability; maximum protection is not current protection and does not guarantee any future permission change. No attacks or permission modifications were attempted. OS version, device model, and cross-version compatibility for this run are unverified.
+
+The screenshots, raw vmmap output, process list, PID, addresses, paths, exact per-region sizes and identifiers remain private. Only coarse experiment-level counts and selected permission examples are published.
+
+### 日本語
+
+**目的:** macOS実機で手動プロセス収集とvmmapの出力を取り込み、領域種別と現在／最大権限の集計表示ができるか検証した。
+
+**手順:** 上記の読み取り専用収集スクリプトを実行し、5秒間隔・12回の結果を取り込んだ。その後、自分が所有、または調査を許可された実行中の対象プロセスを選び、vmmapの出力を専用欄に貼り付けて解析した。sudoやOSの保護機能変更は行わない。対話ではブラウザ描画プロセスを選択したが、取り込まれたvmmapの対象PIDはアプリで独立に照合していない。
+
+**結果:**
+
+| 項目 | 結果 |
+| --- | --- |
+| 手動収集 | 12計測の取り込み成功 |
+| vmmap集計領域行数 | 13,294 |
+| 未対応行 | 0（検出可能な範囲） |
+| 領域・権限の表示 | PASS（実機1回の観察） |
+
+- `__TEXT` の一部は現在権限 `r-x`、`__LINKEDIT` は `r--` と表示。
+- Stack は現在 `rw-`、最大 `rwx` と表示され、現在は実行不可。
+- Memory Tag 255は同じ分類でも現在権限が異なるグループに分かれて表示された。タグ番号の用途詳細は未同定であり、ARM MTEとは区別する。
+
+**考察:** 実機の出力を解析して表示できたことを開発者提供の画面で確認した。13,294は領域行数であり物理ページ数ではない。ゼロ未対応行はパーサーが検出した範囲に限られ、全行の完全性を保証しない。仮想容量は物理RAM使用量とは別で、`rwx`の存在だけで脆弱性と判断しない。現在権限と最大権限を区別して観察する意義がある。
+
+**未検証:** 生データとの独立した突合、対象PIDの厳密な照合、複数プロセス・OSバージョンでの再現性、タグ番号の詳細な用途同定。元画像、実測プロセス一覧、PID、アドレス、パス、生のvmmap出力、個別の正確な容量値は公開しない。
+
+次回は、既知のテストプロセスでの再現、異なるプロセス間の権限比較、タグ分類や集計値の独立照合を行う。

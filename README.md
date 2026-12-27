@@ -45,7 +45,7 @@ The backend invokes the existing read-only collector every 5 seconds and serves 
 
 The dashboard shows growth signals for all processes in the latest sample; notifications are in-app only, not OS push notifications. Uninterrupted traces use the latest boot and interval gaps of at most 12 seconds; missing processes break the trace. No leak/compromise conclusion is made. No command arguments, raw memory or vmmap contents are collected automatically. Do not share the SQLite file.
 
-**Testing:** HTTP/API, retention, privacy guards, stop behavior, parser and growth logic are tested with synthetic fixtures. A project-owner screenshot confirms local macOS live collection and one controlled sustained-RSS growth notification. See the [controlled RSS growth experiment / 実機研究レポート](docs/rss-growth-experiment.md). Real macOS vmmap compatibility, independent repetitions, restart persistence on the owner's Mac and broad hardware/OS compatibility remain unverified. Local backend does not support real collection on Linux or Windows.
+**Testing:** HTTP/API, retention, privacy guards, stop behavior, parser and growth logic are tested with synthetic fixtures. A project-owner screenshot confirms local macOS live collection and one controlled sustained-RSS growth notification. See the [controlled RSS growth experiment / 実機研究レポート](docs/rss-growth-experiment.md). A subsequent owner-provided screenshot confirms manual import and vmmap region/permission display for one real macOS output (13,294 recognized region rows; zero unsupported rows reported within the detectable range). See [Experiment 002 / vmmap解析実験](docs/rss-growth-experiment.md). Independent source-row reconciliation, repeatability, restart persistence and broad compatibility remain unverified. Local backend does not support real collection on Linux or Windows.
 
 ### Measure memory on macOS
 
@@ -77,7 +77,7 @@ Growth signals are transparent heuristics: a jump requires at least 64 MiB and 2
 
 For a process you own or are authorized to inspect, verify its PID and use the displayed `vmmap -w PID` command locally. Import the output. No elevation or changes to security settings are required or recommended. The parser aggregates recognized region rows by type, current and maximum r/w/x permissions and virtual range length. It discards range addresses and trailing paths from the displayed results. Unsupported output or permission denial is reported; raw vmmap data may contain sensitive metadata and must not be shared. The displayed aggregates are not physical memory accounting or a vulnerability test.
 
-**Validation status:** v0.3 collector execution and vmmap compatibility have not been tested on real macOS in this development environment. Parser, comparison and aggregation tests use synthetic fixtures. v0.2 was exercised by the project owner on an ARM64 Mac.
+**Validation status:** manual process collection and vmmap display were observed on the project owner's Mac on 2026-12-27, as documented in [Experiment 002](docs/rss-growth-experiment.md). This development environment uses synthetic fixtures for parser, comparison and aggregation tests; full vmmap parsing accuracy and broader macOS compatibility remain unverified. v0.2 was exercised by the project owner on an ARM64 Mac.
 
 ## Verification
 
@@ -151,7 +151,7 @@ ARM64・OS・仮想メモリの動きを実験し、macOSの実測統計と結�
 
 RSSが64 MiBかつ25%以上増加した場合は急増、直近4計測が連続増加し合計64 MiB以上なら継続増加と表示します。リークや侵害の断定ではありません。PID・開始時刻・名前・起動時刻で照合しますが、別Macの識別保証はないため混ぜないでください。RSSは共有メモリを含み、VSZは物理使用量ではありません。
 
-手動解析の実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。履歴は最大120件。v0.4の自動監視は別のローカルサーバーで動作します。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。v0.4の収集は実機画面で確認しましたが、v0.3の手動取り込みとvmmap形式の実機検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
+手動解析の実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。履歴は最大120件。v0.4の自動監視は別のローカルサーバーで動作します。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。v0.4の自動収集、v0.3の手動取り込み・vmmap集計表示を開発者提供の実機画面で確認しました。[実験002](docs/rss-growth-experiment.md)。生データとの独立した突合や他環境での互換性検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。
 
 
 ### v0.4 リアルタイム監視（macOSのみ）
@@ -160,7 +160,7 @@ Python 3.9以上で、プロジェクトのフォルダから `python3 monitor.p
 
 履歴はMac内の `~/.jun-memory-lab/history.sqlite3` に自動保存し、最新120件または計測テキスト7.5MBまで保持します（SQLiteの実際のファイル容量ではありません）。履歴は停止中に消去できますが、完全消去を保証する機能ではありません。外部送信・管理者権限・コマンド引数収集は行いません。通知はアプリ内表示のみです。12秒超の計測間隔、起動の違い、プロセス欠測をまたいだ増加判定は行いません。
 
-HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。2026年12月27日、実機での自動収集・制御されたRSS増加の通知を開発者提供の画面で1回確認しました。[実機研究レポート](docs/rss-growth-experiment.md)。実機での再起動後の履歴復元、vmmap、複数回・他環境での検証は未実施です。従来の手動取り込みと静的サイトは引き続き利用できます。
+HTTP API・SQLite保存・停止制御・増加判定は架空データでテスト済み。2026年12月27日、実機での自動収集・制御されたRSS増加の通知を開発者提供の画面で1回確認しました。[実機研究レポート](docs/rss-growth-experiment.md)。手動取り込み・vmmap集計表示も実機1回の観察で確認しました。再起動後の履歴復元、元出力との独立した照合、複数回・他環境での検証は未実施です。従来の手動取り込みと静的サイトは引き続き利用できます。
 
 ### v0.4.1 用語集 / Glossary
 
