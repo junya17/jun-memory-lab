@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {parseProcessHistory,sampleHistory,identity} from './dist/process-engine.mjs';
+import {recentRun,liveAnalysis} from './dist/live-engine.mjs';
+const h=parseProcessHistory(sampleHistory,'live');
+assert.equal(recentRun(h).length,6);
+assert.equal(liveAnalysis(h).alerts[0].row.name,'Demo Renderer');
+assert.equal(liveAnalysis(h).alerts[0].kind,'sustained');
+assert.equal(liveAnalysis([h[0],{...h[5],t:h[0].t+13000}]).alerts.length,0);
+assert.equal(liveAnalysis([h[0],{...h[1],boot:'different'}]).alerts.length,0);
+const row=h[0].rows[0];
+assert.equal(liveAnalysis([h[0],{...h[1],rows:[{...row,start:'other',rssKiB:999999}]}]).alerts.length,0);
+const jumpHistory=[100,90,50,150].map((v,i)=>({...h[i],rows:[{...row,rssKiB:v*1024}]}));
+const a=liveAnalysis(jumpHistory);
+assert.equal(a.signals.get(identity(row)).kind,'jump');
+assert.equal(a.alerts[0].deltaMiB,100);
+const missing=[h[0],{...h[1],rows:[h[1].rows[1]]},h[2]];
+assert.equal(liveAnalysis(missing).alerts.length,0);
+console.log('PASS: live growth, session gap, boot, PID reuse, missing samples and alert delta');
