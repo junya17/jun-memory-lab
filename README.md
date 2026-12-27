@@ -4,7 +4,7 @@
 
 An educational systems-security project that combines interactive simulations with analysis of real macOS memory statistics. Built with vanilla JavaScript and no frontend dependencies.
 
-## Current version: v0.2
+## Current version: v0.3 (review candidate)
 
 | Module | What you can investigate |
 | --- | --- |
@@ -13,6 +13,8 @@ An educational systems-security project that combines interactive simulations wi
 | Stack / heap | Visualize function frames, stack pointer changes, first-fit allocation and release |
 | Memory protection | Conceptual models of bounds checking, NX, ASLR and PAC |
 | macOS analysis | Inspect physical page categories, page size, compressed memory, swap, and cumulative VM counters |
+| Process memory | Inspect PID, PPID, RSS and VSZ, search/sort processes, chart multiple snapshots and export/import history |
+| vmmap regions | Aggregate mapped virtual ranges by region type and current/maximum protections |
 | Snapshot comparison | Compare two measurements, including byte changes and event rates when timestamps and boot metadata are compatible |
 
 ## Run locally
@@ -39,6 +41,26 @@ Copy the output into the application's import field. No sudo, network connection
 
 For a comparison, set the first measurement as the baseline and import a second measurement from the same Mac. Data stays in the active browser page; imported measurements are not persisted or sent to a server. The sample data included in the source is synthetic.
 
+### Process analysis (v0.3)
+
+On your Mac, choose the Process Analysis tab and copy its command, or run:
+
+```sh
+sh dist/collect-processes.sh 5 12
+```
+
+This collects 12 snapshots at 5-second intervals. The output includes capture time, boot time, PID/PPID, RSS/VSZ in KiB, process start time and executable basename (not arguments). Paste the complete output into the app, or redirect to a private text file and import it. **Do not publish collected process data.** The browser does not execute local commands or stream measurements live. History retains up to 120 snapshots in memory; explicit text export/import saves and restores history. Sample data is synthetic; sample histories cannot be exported from the UI.
+
+Only combine measurements from the same Mac. The app matches PID, start time, executable basename and boot metadata; these are useful identifiers, not a device-authentication mechanism. Missing observations break the line and trend calculation; different boots are not combined. RSS is not unique/private footprint and summing processes double-counts shared pages; VSZ is virtual address-space size, not physical RAM.
+
+Growth signals are transparent heuristics: a jump requires at least 64 MiB and 25% RSS growth since the previous snapshot; sustained growth requires four successive, strictly increasing observations with a net increase of at least 64 MiB. Neither is proof of a memory leak or compromise.
+
+### Memory regions and access permissions
+
+For a process you own or are authorized to inspect, verify its PID and use the displayed `vmmap -w PID` command locally. Import the output. No elevation or changes to security settings are required or recommended. The parser aggregates recognized region rows by type, current and maximum r/w/x permissions and virtual range length. It discards range addresses and trailing paths from the displayed results. Unsupported output or permission denial is reported; raw vmmap data may contain sensitive metadata and must not be shared. The displayed aggregates are not physical memory accounting or a vulnerability test.
+
+**Validation status:** v0.3 collector execution and vmmap compatibility have not been tested on real macOS in this development environment. Parser, comparison and aggregation tests use synthetic fixtures. v0.2 was exercised by the project owner on an ARM64 Mac.
+
 ## Verification
 
 Node.js 20+ is recommended for running the dependency-free checks.
@@ -46,6 +68,8 @@ Node.js 20+ is recommended for running the dependency-free checks.
 ```sh
 node tests.mjs
 node mac-tests.mjs
+node process-tests.mjs
+sh -n dist/collect-processes.sh
 sh -n dist/collect-memory.sh
 ```
 
@@ -63,8 +87,13 @@ dist/
   mac-command.mjs     Collector command for the clipboard
   mac-engine.mjs      Snapshot parser and comparison logic
   mac-ui.mjs          macOS analysis dashboard
+  collect-processes.sh  Read-only process sampler
+  process-command.mjs   Clipboard command
+  process-engine.mjs    Process and vmmap parsers, identity and growth logic
+  process-ui.mjs        Process analysis dashboard
 tests.mjs
 mac-tests.mjs
+process-tests.mjs
 ```
 
 ## Scope and limitations
@@ -73,15 +102,27 @@ The simulation is a simplified learning model, not a complete ARM64 CPU or OS em
 
 ## Roadmap
 
-- v0.3: Process-level memory statistics
-- v0.4: Time-series monitoring
-- v0.5: Investigate potential memory-leak indicators
-- v0.6: Study process memory maps and protection attributes
+- v0.3: Process-level snapshots, history, growth signals and vmmap aggregation (review candidate)
+- v0.4: Optional live local monitoring and richer measurements
+- v0.5: Controlled memory-leak experiments and validation on more hardware
 
 ## 日本語
 
-ARM64・OS・仮想メモリの動きを実験し、macOSの実測統計と結びつける学習・研究プロジェクトです。v0.2ではページサイズ、物理ページ、圧縮、スワップ、累積イベントなどを可視化し、2回の計測を比較できます。
+ARM64・OS・仮想メモリの動きを実験し、macOSの実測統計と結びつける学習・研究プロジェクトです。v0.2の全体メモリ解析を維持し、v0.3ではPID・RSS・VSZの一覧、検索、時系列、履歴保存・再読込、増加傾向、vmmapの領域別権限集計を追加しました。
 
 収集ツールは読み取り専用で、管理者権限は不要です。実測データやプロセス内容をリポジトリへ登録しないでください。計算モデルや防御機構は学習用に簡略化されており、脆弱性やマルウェアの検出器ではありません。
 
 上記の手順でローカル起動でき、テストも依存ライブラリなしで実行できます。
+
+
+### v0.3 の操作手順
+
+1. Macで `sh dist/collect-processes.sh 5 12` を実行（5秒間隔・12回）。
+2. 「プロセス別解析」に全出力を貼り付けるかテキストファイルを読み込む。
+3. プロセスを選択し、RSSの時系列と増加傾向を確認。
+4. 「履歴を保存」でローカルに保管し、後から同じMacの履歴を読み込む。
+5. 自分が管理する対象のPIDを直前に確認し `vmmap -w PID` の出力を取り込む。
+
+RSSが64 MiBかつ25%以上増加した場合は急増、直近4計測が連続増加し合計64 MiB以上なら継続増加と表示します。リークや侵害の断定ではありません。PID・開始時刻・名前・起動時刻で照合しますが、別Macの識別保証はないため混ぜないでください。RSSは共有メモリを含み、VSZは物理使用量ではありません。
+
+実測内容はブラウザ内の一時状態に保持し、履歴は明示的にテキストに保存。サーバーへ送信しません。履歴は最大120件。自動リアルタイム連携は未実装です。vmmapはOSの許可範囲内で読み取り専用の出力を解析し、アドレスとパスを結果から除外します。実機macOSでのv0.3収集・vmmap形式検証は未実施です。sudoやセキュリティ設定の変更は行わないでください。

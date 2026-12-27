@@ -1,7 +1,8 @@
 import * as E from './engine.mjs';
+import {mountProcessUI,unmountProcessUI} from './process-ui.mjs';
 import {mountMacUI,unmountMacUI} from './mac-ui.mjs';
 const $=s=>document.querySelector(s), content=$('#content');
-const titles={cpu:'CPU / ARM64',vm:'仮想メモリ',stack:'スタックとヒープ',security:'メモリ保護',mac:'macOS 実機解析',quiz:'理解度チェック'};
+const titles={cpu:'CPU / ARM64',vm:'仮想メモリ',stack:'スタックとヒープ',security:'メモリ保護',mac:'macOS 実機解析',process:'プロセス別解析',quiz:'理解度チェック'};
 let current='cpu',cpu=E.newCPU(),vm=E.newVM(),stack=E.newStack(),running=null,allRegs=false,allocSize=32;
 let sec={bounds:true,length:10,nx:true,aslr:true,pac:true,modified:true,run:false,base:0x4000};
 let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('jun-memory-progress')||'[]'))}catch{}
@@ -69,7 +70,7 @@ function renderQuiz(){
  '<div class="quiz-card">'+panel(finished?'結果':'問題 '+(qi+1)+' / '+quiz.length,body('<div class="quiz-progress"><div style="width:'+qi/quiz.length*100+'%"></div></div>'+(finished?'<div class="space-top"><h1>'+score+' / '+quiz.length+' 正解</h1><p class="hint space-top">実験に戻って、間違えた概念をもう一度確認しよう。</p><div class="toolbar space-top">'+btn('quiz-reset','もう一度','primary')+'</div></div>':'<h2 class="quiz-heading">'+quiz[qi][0]+'</h2><div class="quiz-options">'+quiz[qi][1].map((a,i)=>btn('quiz-answer',String.fromCharCode(65+i)+'. '+a,answers[qi]===undefined?'':i===quiz[qi][2]?'correct':i===answers[qi]?'wrong':'','data-id="'+i+'" '+(answers[qi]!==undefined?'disabled':''))).join('')+'</div>'+(answers[qi]!==undefined?info(answers[qi]===quiz[qi][2]?'正解！':'解説',quiz[qi][3],answers[qi]===quiz[qi][2]?'':'warn')+'<div class="toolbar space-top">'+btn('quiz-next',qi===quiz.length-1?'結果を見る':'次の問題','primary')+'</div>':''))))+'</div>';
 }
 function stop(){if(running){clearInterval(running);running=null}}
-function render(){if(current!=='mac')unmountMacUI();$('#mode-text').textContent=current==='mac'?'LOCAL ANALYSIS':'SIMULATION MODE';updateProgress();$('#crumb').textContent=titles[current];document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.nav===current);if(b.dataset.nav===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(current==='cpu')renderCPU();if(current==='vm')renderVM();if(current==='stack')renderStack();if(current==='security')renderSecurity();if(current==='quiz')renderQuiz();if(current==='mac')mountMacUI(content)}
+function render(){if(current!=='mac')unmountMacUI();if(current!=='process')unmountProcessUI();$('#mode-text').textContent=(current==='mac'||current==='process')?'LOCAL ANALYSIS':'SIMULATION MODE';updateProgress();$('#crumb').textContent=titles[current];document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.nav===current);if(b.dataset.nav===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(current==='cpu')renderCPU();if(current==='vm')renderVM();if(current==='stack')renderStack();if(current==='security')renderSecurity();if(current==='quiz')renderQuiz();if(current==='mac')mountMacUI(content);if(current==='process')mountProcessUI(content)}
 function switchTo(key){if(!titles[key])return;stop();current=key;render();window.scrollTo({top:0,behavior:'instant'})}
 function readVM(){vm.address=$('#vaddr')?.value??vm.address;vm.op=$('#vm-op')?.value??vm.op}
 document.addEventListener('click',e=>{
